@@ -1,0 +1,7 @@
+{
+    "name": "SampSharp Docker sample",
+    "max_players": 50,
+    "sampsharp": {
+        "assembly": "DockerSample"
+    }
+}
