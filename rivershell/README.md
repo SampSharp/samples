@@ -9,6 +9,7 @@ A SampSharp port of the Rivershell game mode by Kye which ships with SA-MP, base
 - Teams with their own player classes, and a shared `Teams` service from dependency injection
 - Checkpoints, vehicle parameters per player and removing buildings of the game
 - State of a player in components, and a timer which lets dead players watch their killer
+- A component on the boats which have to be captured, so their events only handle those vehicles
 
 ## Running it
 

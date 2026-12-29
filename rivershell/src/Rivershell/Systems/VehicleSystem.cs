@@ -1,4 +1,5 @@
 using System.Numerics;
+using Rivershell.Components;
 using Rivershell.Data;
 
 namespace Rivershell.Systems;
@@ -16,10 +17,10 @@ public class VehicleSystem(Teams teams) : ISystem
         }
 
         // The boats which have to be captured
-        teams.Blue.TargetBoat = world.CreateVehicle(VehicleModelType.Reefer,
-            new Vector3(2184.7156f, -188.5401f, -0.0239f), 0, 114, 1, RespawnDelay);
-        teams.Green.TargetBoat = world.CreateVehicle(VehicleModelType.Reefer,
-            new Vector3(2380.0542f, 535.2582f, -0.0272f), 178.4999f, 79, 7, RespawnDelay);
+        AddTargetBoat(world, teams.Blue,
+            new Vector3(2184.7156f, -188.5401f, -0.0239f), 0, 114, 1);
+        AddTargetBoat(world, teams.Green,
+            new Vector3(2380.0542f, 535.2582f, -0.0272f), 178.4999f, 79, 7);
 
         // Green dinghies
         Add(VehicleModelType.Dinghy, 2096.0833f, -168.7771f, 0.3528f, 4.5000f, 114, 1);
@@ -59,18 +60,27 @@ public class VehicleSystem(Teams teams) : ISystem
         Add(VehicleModelType.Maverick, 2379.9792f, 580.0323f, 8.0178f, 177.9601f, 79, 7);
     }
 
-    // Defenders can not take their own boat
+    // Only called for vehicles which have a TargetBoatComponent
     [Event]
-    public void OnVehicleStreamIn(Vehicle vehicle, Player player)
+    public void OnVehicleStreamIn(TargetBoatComponent boat, Player player)
     {
-        if (teams.Of(player) is not { } team || (vehicle != teams.Blue.TargetBoat && vehicle != teams.Green.TargetBoat))
+        if (teams.Of(player) is not { } team)
             return;
 
-        var parameters = vehicle.Parameters;
-        vehicle.SetParametersForPlayer(player, parameters with
+        var vehicle = boat.GetComponent<Vehicle>()!;
+
+        // Defenders can not take the boat
+        vehicle.SetParametersForPlayer(player, vehicle.Parameters with
         {
             Objective = VehicleParameterValue.On,
-            Doors = vehicle == teams.Enemy(team).TargetBoat ? VehicleParameterValue.On : VehicleParameterValue.Off
+            Doors = team.Id == boat.TeamId ? VehicleParameterValue.Off : VehicleParameterValue.On
         });
+    }
+
+    private static void AddTargetBoat(IWorldService world, Team team, Vector3 position, float angle, int color1,
+        int color2)
+    {
+        var boat = world.CreateVehicle(VehicleModelType.Reefer, position, angle, color1, color2, RespawnDelay);
+        boat.AddComponent<TargetBoatComponent>(team.Id);
     }
 }

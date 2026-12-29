@@ -1,3 +1,4 @@
+using Rivershell.Components;
 using Rivershell.Data;
 
 namespace Rivershell.Systems;
@@ -13,7 +14,7 @@ public class ObjectiveSystem(Teams teams) : ISystem
         if (teams.Of(player) is not { } team)
             return;
 
-        if (newState == PlayerState.Driving && player.Vehicle == team.TargetBoat)
+        if (newState == PlayerState.Driving && IsTargetBoat(player.Vehicle, team))
         {
             player.Color = new Color(0xE2, 0xC0, 0x63);
             player.GameText("~w~Take the ~y~boat ~w~back to the ~r~spawn!", TimeSpan.FromMilliseconds(3000), GameTextStyle.Style5);
@@ -32,7 +33,7 @@ public class ObjectiveSystem(Teams teams) : ISystem
     {
         var vehicle = player.Vehicle;
 
-        if (_roundOver || teams.Of(player) is not { } team || vehicle == null || vehicle != team.TargetBoat)
+        if (_roundOver || teams.Of(player) is not { } team || !IsTargetBoat(vehicle, team))
             return;
 
         team.Captures++;
@@ -41,7 +42,7 @@ public class ObjectiveSystem(Teams teams) : ISystem
         if (team.Captures < Config.CapturesToWin)
         {
             world.GameText($"{team.Name} captured the ~y~boat!", TimeSpan.FromMilliseconds(3000), GameTextStyle.Style5);
-            vehicle.Respawn();
+            vehicle!.Respawn();
             return;
         }
 
@@ -58,11 +59,11 @@ public class ObjectiveSystem(Teams teams) : ISystem
     {
         _roundOver = false;
 
-        foreach (var team in new[] { teams.Blue, teams.Green })
-        {
-            team.Captures = 0;
-            team.TargetBoat?.Respawn();
-        }
+        teams.Blue.Captures = 0;
+        teams.Green.Captures = 0;
+
+        foreach (var boat in entities.GetComponents<TargetBoatComponent>())
+            boat.GetComponent<Vehicle>()!.Respawn();
 
         foreach (var player in entities.GetComponents<Player>())
         {
@@ -73,5 +74,10 @@ public class ObjectiveSystem(Teams teams) : ISystem
             if (player.IsAlive)
                 player.Spawn();
         }
+    }
+
+    private static bool IsTargetBoat(Vehicle? vehicle, Team team)
+    {
+        return vehicle?.GetComponent<TargetBoatComponent>()?.TeamId == team.Id;
     }
 }
