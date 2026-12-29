@@ -6,7 +6,7 @@ A SampSharp port of the `derby` example of [open.mp](https://open.mp) by Laronic
 
 ## What it shows
 
-- Creating and destroying a vehicle for each player, and keeping them in it
+- A vehicle for each player as a child of the player entity, so it is destroyed when the player leaves
 - Timers, map objects and a camera which moves with class selection
 
 ## Commands
@@ -30,5 +30,5 @@ Connect with your open.mp or SA-MP client to `127.0.0.1:7777`. You can also open
 | Folder | Contents |
 |---|---|
 | `src/Derby/Data` | Spawn and camera locations |
-| `src/Derby/Components` | Vehicle and view of a player |
+| `src/Derby/Components` | View of a player |
 | `src/Derby/Systems` | Arena, class selection and the game |

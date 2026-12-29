@@ -1,9 +1,12 @@
-using Derby.Components;
 using Derby.Data;
 
 namespace Derby.Systems;
 
 /// <summary>Stay on the platforms in your vehicle. Fall off and you explode.</summary>
+/// <remarks>
+/// The vehicle of a player is a child of the player entity. It is found through the player, and it is destroyed along
+/// with the player when they leave the server.
+/// </remarks>
 public class DerbySystem : ISystem
 {
     private const float MinimumHeight = 98.8186f;
@@ -22,35 +25,31 @@ public class DerbySystem : ISystem
     [Event]
     public void OnPlayerConnect(Player player, IWorldService world)
     {
-        player.AddComponent<DriverComponent>();
         world.SendClientMessage(Color.LightGray, $"{player.Name} {{FFFFFF}}has joined the neverending derby!");
     }
 
     [Event]
-    public void OnPlayerDisconnect(DriverComponent driver, DisconnectReason reason) => DestroyVehicle(driver);
+    public void OnPlayerDeath(Player player, Player killer, Weapon reason) => DestroyVehicle(player);
 
     [Event]
-    public void OnPlayerDeath(DriverComponent driver, Player killer, Weapon reason) => DestroyVehicle(driver);
-
-    [Event]
-    public void OnPlayerSpawn(DriverComponent driver, IWorldService world)
+    public void OnPlayerSpawn(Player player, IWorldService world)
     {
-        DestroyVehicle(driver);
+        DestroyVehicle(player);
 
         // Take turns, so vehicles are not stacked on top of each other
         var (position, angle) = Locations.VehicleSpawns[_nextSpawn];
         _nextSpawn = (_nextSpawn + 1) % Locations.VehicleSpawns.Length;
 
-        driver.Vehicle = world.CreateVehicle(_model, position, angle, Random.Shared.Next(128), Random.Shared.Next(128),
-            addSiren: true);
-        driver.GetComponent<Player>()!.PutInVehicle(driver.Vehicle, 0);
+        var vehicle = world.CreateVehicle(_model, position, angle, Random.Shared.Next(128), Random.Shared.Next(128),
+            addSiren: true, parent: player.Entity);
+        player.PutInVehicle(vehicle, 0);
     }
 
     // Leaving your vehicle is not allowed
     [Event]
     public void OnPlayerStateChange(Player player, PlayerState newState, PlayerState oldState)
     {
-        var vehicle = player.GetComponent<DriverComponent>()?.Vehicle;
+        var vehicle = player.GetComponentInChildren<Vehicle>();
 
         if (oldState == PlayerState.Driving && newState == PlayerState.OnFoot && vehicle != null)
             player.PutInVehicle(vehicle, 0);
@@ -65,11 +64,11 @@ public class DerbySystem : ISystem
     [Timer(3000)]
     public void CheckBounds(IEntityManager entities)
     {
-        foreach (var driver in entities.GetComponents<DriverComponent>())
+        foreach (var player in entities.GetComponents<Player>())
         {
-            var vehicle = driver.Vehicle;
+            var vehicle = player.GetComponentInChildren<Vehicle>();
 
-            if (vehicle is { IsComponentAlive: true } && driver.GetComponent<Player>()!.Position.Z < MinimumHeight)
+            if (vehicle != null && player.Position.Z < MinimumHeight)
                 vehicle.Health = -1;
         }
     }
@@ -84,11 +83,8 @@ public class DerbySystem : ISystem
         world.GameText($"vehicle change!~n~{name}", TimeSpan.FromMilliseconds(5000), GameTextStyle.Style6);
     }
 
-    private static void DestroyVehicle(DriverComponent driver)
+    private static void DestroyVehicle(Player player)
     {
-        if (driver.Vehicle)
-            driver.Vehicle!.DestroyEntity();
-
-        driver.Vehicle = null;
+        player.GetComponentInChildren<Vehicle>()?.DestroyEntity();
     }
 }
