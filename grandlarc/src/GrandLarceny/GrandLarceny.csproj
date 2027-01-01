@@ -8,7 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="SampSharp.Sdk" Version="1.0.0-prerelease3" />
+        <PackageReference Include="SampSharp.Sdk" Version="1.0.0" />
     </ItemGroup>
 
 </Project>
