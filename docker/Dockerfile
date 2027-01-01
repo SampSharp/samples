@@ -1,5 +1,5 @@
 # The version has to match the SampSharp.Sdk package version in the project file
-ARG SAMPSHARP_VERSION=1.0.0-prerelease3
+ARG SAMPSHARP_VERSION=1.0.0
 
 # Build the game mode
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
